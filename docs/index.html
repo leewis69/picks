@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VSB personal · picks de valor</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14171c;--mut:#6a7280;--bd:#e2e5ea;--ac:#0f766e;--ok:#15803d;--okbg:#dcfce7;--warn:#a16207;--warnbg:#fef3c7;--bad:#b91c1c;--badbg:#fee2e2;--in:#f1f3f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1216;--card:#181c22;--tx:#e8ebef;--mut:#98a1ae;--bd:#2a313b;--ac:#2dd4bf;--ok:#4ade80;--okbg:#14301f;--warn:#facc15;--warnbg:#3a2f0b;--bad:#f87171;--badbg:#3b1515;--in:#222831}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0}
+.sub{color:var(--mut);font-size:13px;margin-bottom:10px}
+.banner{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+input,select{width:100%;padding:8px 9px;border:1px solid var(--bd);background:var(--in);color:var(--tx);border-radius:8px;font:inherit}
+.tabs{display:flex;gap:6px;margin:12px 0;flex-wrap:wrap}
+.tab{padding:8px 14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;cursor:pointer;font:inherit}
+.tab.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px}
+@media(max-width:620px){.tools{grid-template-columns:1fr 1fr}.tools .search{grid-column:1/3}}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin:4px 0 8px}
+.chk input{width:auto}
+.pick{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;margin:8px 0}
+.top{display:flex;justify-content:space-between;gap:8px;color:var(--mut);font-size:12px}
+.match{font-weight:600;margin-top:2px}
+.sel{font-size:17px;font-weight:700;margin:2px 0 6px}
+.sel small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+@media(max-width:620px){.grid{grid-template-columns:repeat(2,1fr)}}
+.k{background:var(--in);border-radius:8px;padding:6px 8px}
+.k b{display:block;font-size:16px}
+.k span{font-size:11px;color:var(--mut)}
+.k.hl{outline:2px solid var(--ac)}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:6px}
+.row .f{flex:1;min-width:120px}
+button{padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;font:inherit}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.dng{color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
+.tag.ok{background:var(--okbg);color:var(--ok)}.tag.warn{background:var(--warnbg);color:var(--warn)}.tag.bad{background:var(--badbg);color:var(--bad)}
+.note{font-size:12px;color:var(--mut);margin-top:4px}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+td select{padding:5px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.empty{padding:24px;text-align:center;color:var(--mut)}
+.foot{font-size:12px;color:var(--mut);margin:18px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>VSB personal · picks de valor</h1>
+  <div class="sub" id="meta"></div>
+  <div id="demo" class="banner" style="display:none">MODO DEMO: cuotas y partidos ficticios, solo para ver cómo funciona la página. No apuestes con esto.</div>
+
+  <div class="card" id="bankbox"></div>
+
+  <div class="card">
+    <div class="settings">
+      <div><label for="bank">Bank inicial (+ ingresos)</label><input id="bank" type="text" inputmode="decimal"></div>
+      <div><label for="kelly">% de Kelly</label><input id="kelly" type="text" inputmode="decimal"></div>
+      <div><label for="cap">Tope por pick (% bank)</label><input id="cap" type="text" inputmode="decimal"></div>
+      <div><label for="day">Tope riesgo diario (% bank)</label><input id="day" type="text" inputmode="decimal"></div>
+    </div>
+    <div class="note" id="exposure"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="picks" id="t-picks">Picks</button>
+    <button class="tab" data-tab="all" id="t-all">Todas las líneas</button>
+    <button class="tab" data-tab="log" id="t-log">Registro</button>
+  </div>
+
+  <div id="list-area">
+    <div class="tools">
+      <div class="search"><input id="q" type="text" placeholder="Buscar equipo..."></div>
+      <div><select id="lg"></select></div>
+      <div><select id="sort"><option value="time">Orden: hora</option><option value="ev">Orden: EV</option></select></div>
+    </div>
+    <label class="chk"><input id="sweet" type="checkbox"> Solo cuota mínima bet365 entre 1.90 y 2.10 (zona más consistente en el histórico de VSB; orientativo)</label>
+    <div style="display:flex;gap:8px;margin-bottom:6px"><button id="copyall" class="pri">Copiar todos los picks</button></div>
+    <div id="cards"></div>
+  </div>
+
+  <div id="log-area" style="display:none"></div>
+
+  <div class="foot">
+    Cómo se calcula: se quita el margen a Pinnacle para obtener la probabilidad justa; EV = probabilidad × cuota − 1.
+    La cuota mínima de bet365 es la cuota justa × (1 + EV mínimo). bet365 no está en la API: escribe su cuota real en cada línea para ver su EV y stake.
+    En líneas con devolución (hándicap entero) el cálculo es aproximado. Esto no garantiza beneficios; apuesta solo lo que puedas permitirte perder.
+  </div>
+</div>
+
+<script id="data" type="application/json">{"results": {}, "generated_ts": 1797128640, "generated_label": "13/12/2026 03:24", "demo": false, "credits_remaining": 479, "min_ev": 0.02, "currency": "€", "defaults": {"bankroll": 1000.0, "kelly_pct": 25.0, "max_stake_pct": 2.0, "max_day_pct": 10.0}, "n_picks": 0, "lines": [{"id": "6bcb14fbbc5d27f1c5554eacb02fb46e|spreads|Atlético Madrid|-1.25", "event_id": "6bcb14fbbc5d27f1c5554eacb02fb46e", "lk": "soccer_spain_la_liga", "mk": "spreads", "name": "Atlético Madrid", "pt": -1.25, "league": "LaLiga", "home": "Atlético Madrid", "away": "Valencia", "kick_ts": 1797166800, "kick": "dom 13/12 14:00", "market": "Hándicap", "sel": "Atlético Madrid -1.25", "pin": 1.87, "p": 0.52254, "fair": 1.914, "min365": 1.96, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "6bcb14fbbc5d27f1c5554eacb02fb46e|spreads|Valencia|1.25", "event_id": "6bcb14fbbc5d27f1c5554eacb02fb46e", "lk": "soccer_spain_la_liga", "mk": "spreads", "name": "Valencia", "pt": 1.25, "league": "LaLiga", "home": "Atlético Madrid", "away": "Valencia", "kick_ts": 1797166800, "kick": "dom 13/12 14:00", "market": "Hándicap", "sel": "Valencia +1.25", "pin": 2.04, "p": 0.47746, "fair": 2.094, "min365": 2.14, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "6bcb14fbbc5d27f1c5554eacb02fb46e|totals|Over|2.75", "event_id": "6bcb14fbbc5d27f1c5554eacb02fb46e", "lk": "soccer_spain_la_liga", "mk": "totals", "name": "Over", "pt": 2.75, "league": "LaLiga", "home": "Atlético Madrid", "away": "Valencia", "kick_ts": 1797166800, "kick": "dom 13/12 14:00", "market": "Totales", "sel": "Over 2.75", "pin": 2.01, "p": 0.48256, "fair": 2.072, "min365": 2.12, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "6bcb14fbbc5d27f1c5554eacb02fb46e|totals|Under|2.75", "event_id": "6bcb14fbbc5d27f1c5554eacb02fb46e", "lk": "soccer_spain_la_liga", "mk": "totals", "name": "Under", "pt": 2.75, "league": "LaLiga", "home": "Atlético Madrid", "away": "Valencia", "kick_ts": 1797166800, "kick": "dom 13/12 14:00", "market": "Totales", "sel": "Under 2.75", "pin": 1.88, "p": 0.51744, "fair": 1.933, "min365": 1.98, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "fa2083aa036ed501e5e8290041f38046|h2h|Athletic Bilbao|None", "event_id": "fa2083aa036ed501e5e8290041f38046", "lk": "soccer_spain_la_liga", "mk": "h2h", "name": "Athletic Bilbao", "pt": null, "league": "LaLiga", "home": "Deportivo La Coruña", "away": "Athletic Bilbao", "kick_ts": 1797174900, "kick": "dom 13/12 16:15", "market": "1X2", "sel": "Gana Athletic Bilbao", "pin": 2.21, "p": 0.44219, "fair": 2.261, "min365": 2.31, "best_book": "William Hill", "best_price": 2.2, "best_ev": -0.0272, "others": [["William Hill", 2.2], ["Coral", 2.2], ["Betway", 2.15]], "pick": false}, {"id": "fa2083aa036ed501e5e8290041f38046|spreads|Deportivo La Coruña|0.25", "event_id": "fa2083aa036ed501e5e8290041f38046", "lk": "soccer_spain_la_liga", "mk": "spreads", "name": "Deportivo La Coruña", "pt": 0.25, "league": "LaLiga", "home": "Deportivo La Coruña", "away": "Athletic Bilbao", "kick_ts": 1797174900, "kick": "dom 13/12 16:15", "market": "Hándicap", "sel": "Deportivo La Coruña +0.25", "pin": 2.0, "p": 0.48809, "fair": 2.049, "min365": 2.09, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "fa2083aa036ed501e5e8290041f38046|spreads|Athletic Bilbao|-0.25", "event_id": "fa2083aa036ed501e5e8290041f38046", "lk": "soccer_spain_la_liga", "mk": "spreads", "name": "Athletic Bilbao", "pt": -0.25, "league": "LaLiga", "home": "Deportivo La Coruña", "away": "Athletic Bilbao", "kick_ts": 1797174900, "kick": "dom 13/12 16:15", "market": "Hándicap", "sel": "Athletic Bilbao -0.25", "pin": 1.91, "p": 0.51191, "fair": 1.953, "min365": 2.0, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "fa2083aa036ed501e5e8290041f38046|totals|Over|2.5", "event_id": "fa2083aa036ed501e5e8290041f38046", "lk": "soccer_spain_la_liga", "mk": "totals", "name": "Over", "pt": 2.5, "league": "LaLiga", "home": "Deportivo La Coruña", "away": "Athletic Bilbao", "kick_ts": 1797174900, "kick": "dom 13/12 16:15", "market": "Totales", "sel": "Over 2.5", "pin": 1.93, "p": 0.50402, "fair": 1.984, "min365": 2.03, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "fa2083aa036ed501e5e8290041f38046|totals|Under|2.5", "event_id": "fa2083aa036ed501e5e8290041f38046", "lk": "soccer_spain_la_liga", "mk": "totals", "name": "Under", "pt": 2.5, "league": "LaLiga", "home": "Deportivo La Coruña", "away": "Athletic Bilbao", "kick_ts": 1797174900, "kick": "dom 13/12 16:15", "market": "Totales", "sel": "Under 2.5", "pin": 1.96, "p": 0.49598, "fair": 2.016, "min365": 2.06, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "b3903b03cf419718be3c7cdb35cc803d|h2h|Real Sociedad|None", "event_id": "b3903b03cf419718be3c7cdb35cc803d", "lk": "soccer_spain_la_liga", "mk": "h2h", "name": "Real Sociedad", "pt": null, "league": "LaLiga", "home": "Real Sociedad", "away": "Getafe", "kick_ts": 1797183000, "kick": "dom 13/12 18:30", "market": "1X2", "sel": "Gana Real Sociedad", "pin": 1.57, "p": 0.62645, "fair": 1.596, "min365": 1.63, "best_book": "Betway", "best_price": 1.55, "best_ev": -0.029, "others": [["Betway", 1.55], ["William Hill", 1.55], ["Ladbrokes", 1.55]], "pick": false}, {"id": "b3903b03cf419718be3c7cdb35cc803d|spreads|Real Sociedad|-1.0", "event_id": "b3903b03cf419718be3c7cdb35cc803d", "lk": "soccer_spain_la_liga", "mk": "spreads", "name": "Real Sociedad", "pt": -1.0, "league": "LaLiga", "home": "Real Sociedad", "away": "Getafe", "kick_ts": 1797183000, "kick": "dom 13/12 18:30", "market": "Hándicap", "sel": "Real Sociedad -1", "pin": 1.96, "p": 0.49734, "fair": 2.011, "min365": 2.06, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "b3903b03cf419718be3c7cdb35cc803d|spreads|Getafe|1.0", "event_id": "b3903b03cf419718be3c7cdb35cc803d", "lk": "soccer_spain_la_liga", "mk": "spreads", "name": "Getafe", "pt": 1.0, "league": "LaLiga", "home": "Real Sociedad", "away": "Getafe", "kick_ts": 1797183000, "kick": "dom 13/12 18:30", "market": "Hándicap", "sel": "Getafe +1", "pin": 1.94, "p": 0.50266, "fair": 1.989, "min365": 2.03, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "b3903b03cf419718be3c7cdb35cc803d|totals|Over|2.75", "event_id": "b3903b03cf419718be3c7cdb35cc803d", "lk": "soccer_spain_la_liga", "mk": "totals", "name": "Over", "pt": 2.75, "league": "LaLiga", "home": "Real Sociedad", "away": "Getafe", "kick_ts": 1797183000, "kick": "dom 13/12 18:30", "market": "Totales", "sel": "Over 2.75", "pin": 2.03, "p": 0.47866, "fair": 2.089, "min365": 2.14, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "b3903b03cf419718be3c7cdb35cc803d|totals|Under|2.75", "event_id": "b3903b03cf419718be3c7cdb35cc803d", "lk": "soccer_spain_la_liga", "mk": "totals", "name": "Under", "pt": 2.75, "league": "LaLiga", "home": "Real Sociedad", "away": "Getafe", "kick_ts": 1797183000, "kick": "dom 13/12 18:30", "market": "Totales", "sel": "Under 2.75", "pin": 1.87, "p": 0.52134, "fair": 1.918, "min365": 1.96, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "b0e098cb07f4916a905fbc0863b15492|spreads|Real Madrid|-2.5", "event_id": "b0e098cb07f4916a905fbc0863b15492", "lk": "soccer_spain_la_liga", "mk": "spreads", "name": "Real Madrid", "pt": -2.5, "league": "LaLiga", "home": "Real Madrid", "away": "CA Osasuna", "kick_ts": 1797192000, "kick": "dom 13/12 21:00", "market": "Hándicap", "sel": "Real Madrid -2.5", "pin": 1.94, "p": 0.5, "fair": 2.0, "min365": 2.04, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "b0e098cb07f4916a905fbc0863b15492|spreads|CA Osasuna|2.5", "event_id": "b0e098cb07f4916a905fbc0863b15492", "lk": "soccer_spain_la_liga", "mk": "spreads", "name": "CA Osasuna", "pt": 2.5, "league": "LaLiga", "home": "Real Madrid", "away": "CA Osasuna", "kick_ts": 1797192000, "kick": "dom 13/12 21:00", "market": "Hándicap", "sel": "CA Osasuna +2.5", "pin": 1.94, "p": 0.5, "fair": 2.0, "min365": 2.04, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "b0e098cb07f4916a905fbc0863b15492|totals|Over|3.75", "event_id": "b0e098cb07f4916a905fbc0863b15492", "lk": "soccer_spain_la_liga", "mk": "totals", "name": "Over", "pt": 3.75, "league": "LaLiga", "home": "Real Madrid", "away": "CA Osasuna", "kick_ts": 1797192000, "kick": "dom 13/12 21:00", "market": "Totales", "sel": "Over 3.75", "pin": 1.92, "p": 0.50407, "fair": 1.984, "min365": 2.03, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "b0e098cb07f4916a905fbc0863b15492|totals|Under|3.75", "event_id": "b0e098cb07f4916a905fbc0863b15492", "lk": "soccer_spain_la_liga", "mk": "totals", "name": "Under", "pt": 3.75, "league": "LaLiga", "home": "Real Madrid", "away": "CA Osasuna", "kick_ts": 1797192000, "kick": "dom 13/12 21:00", "market": "Totales", "sel": "Under 3.75", "pin": 1.95, "p": 0.49593, "fair": 2.016, "min365": 2.06, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "2c8e89da011b4cea07b855999e1af51d|h2h|Arsenal|None", "event_id": "2c8e89da011b4cea07b855999e1af51d", "lk": "soccer_epl", "mk": "h2h", "name": "Arsenal", "pt": null, "league": "Premier League", "home": "Arsenal", "away": "Bournemouth", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "1X2", "sel": "Gana Arsenal", "pin": 1.67, "p": 0.58841, "fair": 1.7, "min365": 1.74, "best_book": "Betway", "best_price": 1.65, "best_ev": -0.0291, "others": [["Betway", 1.65], ["Unibet (UK)", 1.65], ["William Hill", 1.62]], "pick": false}, {"id": "2c8e89da011b4cea07b855999e1af51d|spreads|Arsenal|-0.75", "event_id": "2c8e89da011b4cea07b855999e1af51d", "lk": "soccer_epl", "mk": "spreads", "name": "Arsenal", "pt": -0.75, "league": "Premier League", "home": "Arsenal", "away": "Bournemouth", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Arsenal -0.75", "pin": 1.85, "p": 0.52789, "fair": 1.894, "min365": 1.94, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "2c8e89da011b4cea07b855999e1af51d|spreads|Bournemouth|0.75", "event_id": "2c8e89da011b4cea07b855999e1af51d", "lk": "soccer_epl", "mk": "spreads", "name": "Bournemouth", "pt": 0.75, "league": "Premier League", "home": "Arsenal", "away": "Bournemouth", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Bournemouth +0.75", "pin": 2.06, "p": 0.47211, "fair": 2.118, "min365": 2.17, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "2c8e89da011b4cea07b855999e1af51d|totals|Over|2.75", "event_id": "2c8e89da011b4cea07b855999e1af51d", "lk": "soccer_epl", "mk": "totals", "name": "Over", "pt": 2.75, "league": "Premier League", "home": "Arsenal", "away": "Bournemouth", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Over 2.75", "pin": 2.05, "p": 0.47175, "fair": 2.12, "min365": 2.17, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "2c8e89da011b4cea07b855999e1af51d|totals|Under|2.75", "event_id": "2c8e89da011b4cea07b855999e1af51d", "lk": "soccer_epl", "mk": "totals", "name": "Under", "pt": 2.75, "league": "Premier League", "home": "Arsenal", "away": "Bournemouth", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Under 2.75", "pin": 1.84, "p": 0.52825, "fair": 1.893, "min365": 1.94, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "4ca33aecfb8b326b3972b8d72f3ee179|h2h|Brighton and Hove Albion|None", "event_id": "4ca33aecfb8b326b3972b8d72f3ee179", "lk": "soccer_epl", "mk": "h2h", "name": "Brighton and Hove Albion", "pt": null, "league": "Premier League", "home": "Brighton and Hove Albion", "away": "Everton", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "1X2", "sel": "Gana Brighton and Hove Albion", "pin": 1.77, "p": 0.55432, "fair": 1.804, "min365": 1.85, "best_book": "Unibet (UK)", "best_price": 1.78, "best_ev": -0.0133, "others": [["Unibet (UK)", 1.78], ["Coral", 1.75], ["Ladbrokes", 1.75]], "pick": false}, {"id": "4ca33aecfb8b326b3972b8d72f3ee179|spreads|Brighton and Hove Albion|-0.75", "event_id": "4ca33aecfb8b326b3972b8d72f3ee179", "lk": "soccer_epl", "mk": "spreads", "name": "Brighton and Hove Albion", "pt": -0.75, "league": "Premier League", "home": "Brighton and Hove Albion", "away": "Everton", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Brighton and Hove Albion -0.75", "pin": 1.99, "p": 0.49074, "fair": 2.038, "min365": 2.08, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "4ca33aecfb8b326b3972b8d72f3ee179|spreads|Everton|0.75", "event_id": "4ca33aecfb8b326b3972b8d72f3ee179", "lk": "soccer_epl", "mk": "spreads", "name": "Everton", "pt": 0.75, "league": "Premier League", "home": "Brighton and Hove Albion", "away": "Everton", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Everton +0.75", "pin": 1.92, "p": 0.50926, "fair": 1.964, "min365": 2.01, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "4ca33aecfb8b326b3972b8d72f3ee179|totals|Over|2.75", "event_id": "4ca33aecfb8b326b3972b8d72f3ee179", "lk": "soccer_epl", "mk": "totals", "name": "Over", "pt": 2.75, "league": "Premier League", "home": "Brighton and Hove Albion", "away": "Everton", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Over 2.75", "pin": 1.97, "p": 0.49191, "fair": 2.033, "min365": 2.08, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "4ca33aecfb8b326b3972b8d72f3ee179|totals|Under|2.75", "event_id": "4ca33aecfb8b326b3972b8d72f3ee179", "lk": "soccer_epl", "mk": "totals", "name": "Under", "pt": 2.75, "league": "Premier League", "home": "Brighton and Hove Albion", "away": "Everton", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Under 2.75", "pin": 1.91, "p": 0.50809, "fair": 1.968, "min365": 2.01, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "34d1c7380c6c304f12e434c3c87e430f|h2h|Nottingham Forest|None", "event_id": "34d1c7380c6c304f12e434c3c87e430f", "lk": "soccer_epl", "mk": "h2h", "name": "Nottingham Forest", "pt": null, "league": "Premier League", "home": "Sunderland", "away": "Nottingham Forest", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "1X2", "sel": "Gana Nottingham Forest", "pin": 2.17, "p": 0.44998, "fair": 2.222, "min365": 2.27, "best_book": "Unibet (UK)", "best_price": 2.15, "best_ev": -0.0325, "others": [["Unibet (UK)", 2.15], ["Coral", 2.15], ["Betfair Sportsbook", 2.15]], "pick": false}, {"id": "34d1c7380c6c304f12e434c3c87e430f|spreads|Sunderland|0.25", "event_id": "34d1c7380c6c304f12e434c3c87e430f", "lk": "soccer_epl", "mk": "spreads", "name": "Sunderland", "pt": 0.25, "league": "Premier League", "home": "Sunderland", "away": "Nottingham Forest", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Sunderland +0.25", "pin": 2.07, "p": 0.47096, "fair": 2.123, "min365": 2.17, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "34d1c7380c6c304f12e434c3c87e430f|spreads|Nottingham Forest|-0.25", "event_id": "34d1c7380c6c304f12e434c3c87e430f", "lk": "soccer_epl", "mk": "spreads", "name": "Nottingham Forest", "pt": -0.25, "league": "Premier League", "home": "Sunderland", "away": "Nottingham Forest", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Nottingham Forest -0.25", "pin": 1.85, "p": 0.52904, "fair": 1.89, "min365": 1.93, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "34d1c7380c6c304f12e434c3c87e430f|totals|Over|2.0", "event_id": "34d1c7380c6c304f12e434c3c87e430f", "lk": "soccer_epl", "mk": "totals", "name": "Over", "pt": 2.0, "league": "Premier League", "home": "Sunderland", "away": "Nottingham Forest", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Over 2", "pin": 1.84, "p": 0.52942, "fair": 1.889, "min365": 1.93, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "34d1c7380c6c304f12e434c3c87e430f|totals|Under|2.0", "event_id": "34d1c7380c6c304f12e434c3c87e430f", "lk": "soccer_epl", "mk": "totals", "name": "Under", "pt": 2.0, "league": "Premier League", "home": "Sunderland", "away": "Nottingham Forest", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Under 2", "pin": 2.06, "p": 0.47058, "fair": 2.125, "min365": 2.17, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "df7807df6be2c01cc46b590122c1cd7c|h2h|Aston Villa|None", "event_id": "df7807df6be2c01cc46b590122c1cd7c", "lk": "soccer_epl", "mk": "h2h", "name": "Aston Villa", "pt": null, "league": "Premier League", "home": "Coventry City", "away": "Aston Villa", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "1X2", "sel": "Gana Aston Villa", "pin": 1.95, "p": 0.5023, "fair": 1.991, "min365": 2.04, "best_book": "Unibet (UK)", "best_price": 1.93, "best_ev": -0.0306, "others": [["Unibet (UK)", 1.93], ["William Hill", 1.91], ["Betway", 1.91]], "pick": false}, {"id": "df7807df6be2c01cc46b590122c1cd7c|spreads|Coventry City|0.5", "event_id": "df7807df6be2c01cc46b590122c1cd7c", "lk": "soccer_epl", "mk": "spreads", "name": "Coventry City", "pt": 0.5, "league": "Premier League", "home": "Coventry City", "away": "Aston Villa", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "Hándicap", "sel": "Coventry City +0.5", "pin": 1.95, "p": 0.5, "fair": 2.0, "min365": 2.04, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "df7807df6be2c01cc46b590122c1cd7c|spreads|Aston Villa|-0.5", "event_id": "df7807df6be2c01cc46b590122c1cd7c", "lk": "soccer_epl", "mk": "spreads", "name": "Aston Villa", "pt": -0.5, "league": "Premier League", "home": "Coventry City", "away": "Aston Villa", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "Hándicap", "sel": "Aston Villa -0.5", "pin": 1.95, "p": 0.5, "fair": 2.0, "min365": 2.04, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "df7807df6be2c01cc46b590122c1cd7c|totals|Over|2.75", "event_id": "df7807df6be2c01cc46b590122c1cd7c", "lk": "soccer_epl", "mk": "totals", "name": "Over", "pt": 2.75, "league": "Premier League", "home": "Coventry City", "away": "Aston Villa", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "Totales", "sel": "Over 2.75", "pin": 1.77, "p": 0.55064, "fair": 1.816, "min365": 1.86, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "df7807df6be2c01cc46b590122c1cd7c|totals|Under|2.75", "event_id": "df7807df6be2c01cc46b590122c1cd7c", "lk": "soccer_epl", "mk": "totals", "name": "Under", "pt": 2.75, "league": "Premier League", "home": "Coventry City", "away": "Aston Villa", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "Totales", "sel": "Under 2.75", "pin": 2.15, "p": 0.44936, "fair": 2.225, "min365": 2.27, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "547d4be26857a5298eebdcb3e90b2ffa|h2h|Manchester United|None", "event_id": "547d4be26857a5298eebdcb3e90b2ffa", "lk": "soccer_epl", "mk": "h2h", "name": "Manchester United", "pt": null, "league": "Premier League", "home": "Crystal Palace", "away": "Manchester United", "kick_ts": 1797188400, "kick": "dom 13/12 20:00", "market": "1X2", "sel": "Gana Manchester United", "pin": 2.15, "p": 0.4548, "fair": 2.199, "min365": 2.25, "best_book": "Unibet (UK)", "best_price": 2.15, "best_ev": -0.0222, "others": [["Unibet (UK)", 2.15], ["William Hill", 2.1], ["Betway", 2.1]], "pick": false}, {"id": "547d4be26857a5298eebdcb3e90b2ffa|spreads|Crystal Palace|0.25", "event_id": "547d4be26857a5298eebdcb3e90b2ffa", "lk": "soccer_epl", "mk": "spreads", "name": "Crystal Palace", "pt": 0.25, "league": "Premier League", "home": "Crystal Palace", "away": "Manchester United", "kick_ts": 1797188400, "kick": "dom 13/12 20:00", "market": "Hándicap", "sel": "Crystal Palace +0.25", "pin": 2.02, "p": 0.48278, "fair": 2.071, "min365": 2.12, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "547d4be26857a5298eebdcb3e90b2ffa|spreads|Manchester United|-0.25", "event_id": "547d4be26857a5298eebdcb3e90b2ffa", "lk": "soccer_epl", "mk": "spreads", "name": "Manchester United", "pt": -0.25, "league": "Premier League", "home": "Crystal Palace", "away": "Manchester United", "kick_ts": 1797188400, "kick": "dom 13/12 20:00", "market": "Hándicap", "sel": "Manchester United -0.25", "pin": 1.89, "p": 0.51722, "fair": 1.933, "min365": 1.98, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "547d4be26857a5298eebdcb3e90b2ffa|totals|Over|3.0", "event_id": "547d4be26857a5298eebdcb3e90b2ffa", "lk": "soccer_epl", "mk": "totals", "name": "Over", "pt": 3.0, "league": "Premier League", "home": "Crystal Palace", "away": "Manchester United", "kick_ts": 1797188400, "kick": "dom 13/12 20:00", "market": "Totales", "sel": "Over 3", "pin": 1.81, "p": 0.53866, "fair": 1.856, "min365": 1.9, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "547d4be26857a5298eebdcb3e90b2ffa|totals|Under|3.0", "event_id": "547d4be26857a5298eebdcb3e90b2ffa", "lk": "soccer_epl", "mk": "totals", "name": "Under", "pt": 3.0, "league": "Premier League", "home": "Crystal Palace", "away": "Manchester United", "kick_ts": 1797188400, "kick": "dom 13/12 20:00", "market": "Totales", "sel": "Under 3", "pin": 2.1, "p": 0.46134, "fair": 2.168, "min365": 2.22, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "dba24353ff38d17b5b91f4394c6fbec9|h2h|FSV Mainz 05|None", "event_id": "dba24353ff38d17b5b91f4394c6fbec9", "lk": "soccer_germany_bundesliga", "mk": "h2h", "name": "FSV Mainz 05", "pt": null, "league": "Bundesliga", "home": "FSV Mainz 05", "away": "SC Freiburg", "kick_ts": 1797172200, "kick": "dom 13/12 15:30", "market": "1X2", "sel": "Gana FSV Mainz 05", "pin": 2.48, "p": 0.39258, "fair": 2.547, "min365": 2.6, "best_book": "Coral", "best_price": 2.45, "best_ev": -0.0382, "others": [["Coral", 2.45], ["Betfair Sportsbook", 2.45], ["Betway", 2.4]], "pick": false}, {"id": "dba24353ff38d17b5b91f4394c6fbec9|spreads|FSV Mainz 05|-0.25", "event_id": "dba24353ff38d17b5b91f4394c6fbec9", "lk": "soccer_germany_bundesliga", "mk": "spreads", "name": "FSV Mainz 05", "pt": -0.25, "league": "Bundesliga", "home": "FSV Mainz 05", "away": "SC Freiburg", "kick_ts": 1797172200, "kick": "dom 13/12 15:30", "market": "Hándicap", "sel": "FSV Mainz 05 -0.25", "pin": 2.16, "p": 0.45001, "fair": 2.222, "min365": 2.27, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "dba24353ff38d17b5b91f4394c6fbec9|spreads|SC Freiburg|0.25", "event_id": "dba24353ff38d17b5b91f4394c6fbec9", "lk": "soccer_germany_bundesliga", "mk": "spreads", "name": "SC Freiburg", "pt": 0.25, "league": "Bundesliga", "home": "FSV Mainz 05", "away": "SC Freiburg", "kick_ts": 1797172200, "kick": "dom 13/12 15:30", "market": "Hándicap", "sel": "SC Freiburg +0.25", "pin": 1.78, "p": 0.54999, "fair": 1.818, "min365": 1.86, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "dba24353ff38d17b5b91f4394c6fbec9|totals|Over|2.75", "event_id": "dba24353ff38d17b5b91f4394c6fbec9", "lk": "soccer_germany_bundesliga", "mk": "totals", "name": "Over", "pt": 2.75, "league": "Bundesliga", "home": "FSV Mainz 05", "away": "SC Freiburg", "kick_ts": 1797172200, "kick": "dom 13/12 15:30", "market": "Totales", "sel": "Over 2.75", "pin": 1.95, "p": 0.4973, "fair": 2.011, "min365": 2.06, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "dba24353ff38d17b5b91f4394c6fbec9|totals|Under|2.75", "event_id": "dba24353ff38d17b5b91f4394c6fbec9", "lk": "soccer_germany_bundesliga", "mk": "totals", "name": "Under", "pt": 2.75, "league": "Bundesliga", "home": "FSV Mainz 05", "away": "SC Freiburg", "kick_ts": 1797172200, "kick": "dom 13/12 15:30", "market": "Totales", "sel": "Under 2.75", "pin": 1.93, "p": 0.5027, "fair": 1.989, "min365": 2.03, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "5f1e91629baa58dae637cf7083427401|h2h|Bayern Munich|None", "event_id": "5f1e91629baa58dae637cf7083427401", "lk": "soccer_germany_bundesliga", "mk": "h2h", "name": "Bayern Munich", "pt": null, "league": "Bundesliga", "home": "TSG Hoffenheim", "away": "Bayern Munich", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "1X2", "sel": "Gana Bayern Munich", "pin": 1.88, "p": 0.52141, "fair": 1.918, "min365": 1.96, "best_book": "Ladbrokes", "best_price": 1.85, "best_ev": -0.0354, "others": [["Ladbrokes", 1.85], ["Coral", 1.85], ["Betfair Sportsbook", 1.85]], "pick": false}, {"id": "5f1e91629baa58dae637cf7083427401|spreads|TSG Hoffenheim|0.75", "event_id": "5f1e91629baa58dae637cf7083427401", "lk": "soccer_germany_bundesliga", "mk": "spreads", "name": "TSG Hoffenheim", "pt": 0.75, "league": "Bundesliga", "home": "TSG Hoffenheim", "away": "Bayern Munich", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "Hándicap", "sel": "TSG Hoffenheim +0.75", "pin": 1.82, "p": 0.53707, "fair": 1.862, "min365": 1.9, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "5f1e91629baa58dae637cf7083427401|spreads|Bayern Munich|-0.75", "event_id": "5f1e91629baa58dae637cf7083427401", "lk": "soccer_germany_bundesliga", "mk": "spreads", "name": "Bayern Munich", "pt": -0.75, "league": "Bundesliga", "home": "TSG Hoffenheim", "away": "Bayern Munich", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "Hándicap", "sel": "Bayern Munich -0.75", "pin": 2.1, "p": 0.46293, "fair": 2.16, "min365": 2.21, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "5f1e91629baa58dae637cf7083427401|totals|Over|3.75", "event_id": "5f1e91629baa58dae637cf7083427401", "lk": "soccer_germany_bundesliga", "mk": "totals", "name": "Over", "pt": 3.75, "league": "Bundesliga", "home": "TSG Hoffenheim", "away": "Bayern Munich", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "Totales", "sel": "Over 3.75", "pin": 2.06, "p": 0.47058, "fair": 2.125, "min365": 2.17, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "5f1e91629baa58dae637cf7083427401|totals|Under|3.75", "event_id": "5f1e91629baa58dae637cf7083427401", "lk": "soccer_germany_bundesliga", "mk": "totals", "name": "Under", "pt": 3.75, "league": "Bundesliga", "home": "TSG Hoffenheim", "away": "Bayern Munich", "kick_ts": 1797179400, "kick": "dom 13/12 17:30", "market": "Totales", "sel": "Under 3.75", "pin": 1.84, "p": 0.52942, "fair": 1.889, "min365": 1.93, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "142ab5c4e101ef1b5f5213d6d686ef2e|h2h|Bayer Leverkusen|None", "event_id": "142ab5c4e101ef1b5f5213d6d686ef2e", "lk": "soccer_germany_bundesliga", "mk": "h2h", "name": "Bayer Leverkusen", "pt": null, "league": "Bundesliga", "home": "Werder Bremen", "away": "Bayer Leverkusen", "kick_ts": 1797186600, "kick": "dom 13/12 19:30", "market": "1X2", "sel": "Gana Bayer Leverkusen", "pin": 1.88, "p": 0.52182, "fair": 1.916, "min365": 1.96, "best_book": "Betfair Sportsbook", "best_price": 1.9, "best_ev": -0.0085, "others": [["Betfair Sportsbook", 1.9], ["Unibet (UK)", 1.88], ["Paddy Power", 1.85]], "pick": false}, {"id": "142ab5c4e101ef1b5f5213d6d686ef2e|spreads|Werder Bremen|0.5", "event_id": "142ab5c4e101ef1b5f5213d6d686ef2e", "lk": "soccer_germany_bundesliga", "mk": "spreads", "name": "Werder Bremen", "pt": 0.5, "league": "Bundesliga", "home": "Werder Bremen", "away": "Bayer Leverkusen", "kick_ts": 1797186600, "kick": "dom 13/12 19:30", "market": "Hándicap", "sel": "Werder Bremen +0.5", "pin": 2.03, "p": 0.48012, "fair": 2.083, "min365": 2.13, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "142ab5c4e101ef1b5f5213d6d686ef2e|spreads|Bayer Leverkusen|-0.5", "event_id": "142ab5c4e101ef1b5f5213d6d686ef2e", "lk": "soccer_germany_bundesliga", "mk": "spreads", "name": "Bayer Leverkusen", "pt": -0.5, "league": "Bundesliga", "home": "Werder Bremen", "away": "Bayer Leverkusen", "kick_ts": 1797186600, "kick": "dom 13/12 19:30", "market": "Hándicap", "sel": "Bayer Leverkusen -0.5", "pin": 1.88, "p": 0.51988, "fair": 1.924, "min365": 1.97, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "142ab5c4e101ef1b5f5213d6d686ef2e|totals|Over|3.5", "event_id": "142ab5c4e101ef1b5f5213d6d686ef2e", "lk": "soccer_germany_bundesliga", "mk": "totals", "name": "Over", "pt": 3.5, "league": "Bundesliga", "home": "Werder Bremen", "away": "Bayer Leverkusen", "kick_ts": 1797186600, "kick": "dom 13/12 19:30", "market": "Totales", "sel": "Over 3.5", "pin": 1.98, "p": 0.49062, "fair": 2.038, "min365": 2.08, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "142ab5c4e101ef1b5f5213d6d686ef2e|totals|Under|3.5", "event_id": "142ab5c4e101ef1b5f5213d6d686ef2e", "lk": "soccer_germany_bundesliga", "mk": "totals", "name": "Under", "pt": 3.5, "league": "Bundesliga", "home": "Werder Bremen", "away": "Bayer Leverkusen", "kick_ts": 1797186600, "kick": "dom 13/12 19:30", "market": "Totales", "sel": "Under 3.5", "pin": 1.91, "p": 0.50938, "fair": 1.963, "min365": 2.01, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "e13b3fcbc90c658c72551d15ac24dbff|h2h|AS Roma|None", "event_id": "e13b3fcbc90c658c72551d15ac24dbff", "lk": "soccer_italy_serie_a", "mk": "h2h", "name": "AS Roma", "pt": null, "league": "Serie A", "home": "Lazio", "away": "AS Roma", "kick_ts": 1797161400, "kick": "dom 13/12 12:30", "market": "1X2", "sel": "Gana AS Roma", "pin": 2.09, "p": 0.4684, "fair": 2.135, "min365": 2.18, "best_book": "Unibet (UK)", "best_price": 2.05, "best_ev": -0.0398, "others": [["Unibet (UK)", 2.05], ["Coral", 2.05], ["Ladbrokes", 2.05]], "pick": false}, {"id": "e13b3fcbc90c658c72551d15ac24dbff|spreads|Lazio|0.5", "event_id": "e13b3fcbc90c658c72551d15ac24dbff", "lk": "soccer_italy_serie_a", "mk": "spreads", "name": "Lazio", "pt": 0.5, "league": "Serie A", "home": "Lazio", "away": "AS Roma", "kick_ts": 1797161400, "kick": "dom 13/12 12:30", "market": "Hándicap", "sel": "Lazio +0.5", "pin": 1.83, "p": 0.53438, "fair": 1.871, "min365": 1.91, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "e13b3fcbc90c658c72551d15ac24dbff|spreads|AS Roma|-0.5", "event_id": "e13b3fcbc90c658c72551d15ac24dbff", "lk": "soccer_italy_serie_a", "mk": "spreads", "name": "AS Roma", "pt": -0.5, "league": "Serie A", "home": "Lazio", "away": "AS Roma", "kick_ts": 1797161400, "kick": "dom 13/12 12:30", "market": "Hándicap", "sel": "AS Roma -0.5", "pin": 2.09, "p": 0.46562, "fair": 2.148, "min365": 2.2, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "e13b3fcbc90c658c72551d15ac24dbff|totals|Over|3.0", "event_id": "e13b3fcbc90c658c72551d15ac24dbff", "lk": "soccer_italy_serie_a", "mk": "totals", "name": "Over", "pt": 3.0, "league": "Serie A", "home": "Lazio", "away": "AS Roma", "kick_ts": 1797161400, "kick": "dom 13/12 12:30", "market": "Totales", "sel": "Over 3", "pin": 1.98, "p": 0.49062, "fair": 2.038, "min365": 2.08, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "e13b3fcbc90c658c72551d15ac24dbff|totals|Under|3.0", "event_id": "e13b3fcbc90c658c72551d15ac24dbff", "lk": "soccer_italy_serie_a", "mk": "totals", "name": "Under", "pt": 3.0, "league": "Serie A", "home": "Lazio", "away": "AS Roma", "kick_ts": 1797161400, "kick": "dom 13/12 12:30", "market": "Totales", "sel": "Under 3", "pin": 1.91, "p": 0.50938, "fair": 1.963, "min365": 2.01, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "a58eaac8980a07528ed33f8cca1c581b|spreads|Inter Milan|-1.75", "event_id": "a58eaac8980a07528ed33f8cca1c581b", "lk": "soccer_italy_serie_a", "mk": "spreads", "name": "Inter Milan", "pt": -1.75, "league": "Serie A", "home": "Inter Milan", "away": "Torino", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Inter Milan -1.75", "pin": 1.93, "p": 0.5027, "fair": 1.989, "min365": 2.03, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "a58eaac8980a07528ed33f8cca1c581b|spreads|Torino|1.75", "event_id": "a58eaac8980a07528ed33f8cca1c581b", "lk": "soccer_italy_serie_a", "mk": "spreads", "name": "Torino", "pt": 1.75, "league": "Serie A", "home": "Inter Milan", "away": "Torino", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Torino +1.75", "pin": 1.95, "p": 0.4973, "fair": 2.011, "min365": 2.06, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "a58eaac8980a07528ed33f8cca1c581b|totals|Over|3.25", "event_id": "a58eaac8980a07528ed33f8cca1c581b", "lk": "soccer_italy_serie_a", "mk": "totals", "name": "Over", "pt": 3.25, "league": "Serie A", "home": "Inter Milan", "away": "Torino", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Over 3.25", "pin": 1.85, "p": 0.52434, "fair": 1.907, "min365": 1.95, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "a58eaac8980a07528ed33f8cca1c581b|totals|Under|3.25", "event_id": "a58eaac8980a07528ed33f8cca1c581b", "lk": "soccer_italy_serie_a", "mk": "totals", "name": "Under", "pt": 3.25, "league": "Serie A", "home": "Inter Milan", "away": "Torino", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Under 3.25", "pin": 2.03, "p": 0.47566, "fair": 2.102, "min365": 2.15, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "f6f4ca507cfce97686f1805091e6e4d2|h2h|Fiorentina|None", "event_id": "f6f4ca507cfce97686f1805091e6e4d2", "lk": "soccer_italy_serie_a", "mk": "h2h", "name": "Fiorentina", "pt": null, "league": "Serie A", "home": "Parma", "away": "Fiorentina", "kick_ts": 1797181200, "kick": "dom 13/12 18:00", "market": "1X2", "sel": "Gana Fiorentina", "pin": 1.63, "p": 0.60288, "fair": 1.659, "min365": 1.7, "best_book": "Sky Bet", "best_price": 1.62, "best_ev": -0.0233, "others": [["Sky Bet", 1.62], ["Betfair Sportsbook", 1.62], ["Betway", 1.6]], "pick": false}, {"id": "f6f4ca507cfce97686f1805091e6e4d2|spreads|Parma|1.0", "event_id": "f6f4ca507cfce97686f1805091e6e4d2", "lk": "soccer_italy_serie_a", "mk": "spreads", "name": "Parma", "pt": 1.0, "league": "Serie A", "home": "Parma", "away": "Fiorentina", "kick_ts": 1797181200, "kick": "dom 13/12 18:00", "market": "Hándicap", "sel": "Parma +1", "pin": 1.83, "p": 0.53438, "fair": 1.871, "min365": 1.91, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "f6f4ca507cfce97686f1805091e6e4d2|spreads|Fiorentina|-1.0", "event_id": "f6f4ca507cfce97686f1805091e6e4d2", "lk": "soccer_italy_serie_a", "mk": "spreads", "name": "Fiorentina", "pt": -1.0, "league": "Serie A", "home": "Parma", "away": "Fiorentina", "kick_ts": 1797181200, "kick": "dom 13/12 18:00", "market": "Hándicap", "sel": "Fiorentina -1", "pin": 2.09, "p": 0.46562, "fair": 2.148, "min365": 2.2, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "f6f4ca507cfce97686f1805091e6e4d2|totals|Over|2.75", "event_id": "f6f4ca507cfce97686f1805091e6e4d2", "lk": "soccer_italy_serie_a", "mk": "totals", "name": "Over", "pt": 2.75, "league": "Serie A", "home": "Parma", "away": "Fiorentina", "kick_ts": 1797181200, "kick": "dom 13/12 18:00", "market": "Totales", "sel": "Over 2.75", "pin": 2.01, "p": 0.48256, "fair": 2.072, "min365": 2.12, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "f6f4ca507cfce97686f1805091e6e4d2|totals|Under|2.75", "event_id": "f6f4ca507cfce97686f1805091e6e4d2", "lk": "soccer_italy_serie_a", "mk": "totals", "name": "Under", "pt": 2.75, "league": "Serie A", "home": "Parma", "away": "Fiorentina", "kick_ts": 1797181200, "kick": "dom 13/12 18:00", "market": "Totales", "sel": "Under 2.75", "pin": 1.88, "p": 0.51744, "fair": 1.933, "min365": 1.98, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "39dfae8b536841370e74bd5579c9808b|h2h|Napoli|None", "event_id": "39dfae8b536841370e74bd5579c9808b", "lk": "soccer_italy_serie_a", "mk": "h2h", "name": "Napoli", "pt": null, "league": "Serie A", "home": "Napoli", "away": "AC Milan", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "1X2", "sel": "Gana Napoli", "pin": 2.35, "p": 0.41568, "fair": 2.406, "min365": 2.46, "best_book": "Unibet (UK)", "best_price": 2.3, "best_ev": -0.0439, "others": [["Unibet (UK)", 2.3], ["Paddy Power", 2.3], ["Ladbrokes", 2.3]], "pick": false}, {"id": "39dfae8b536841370e74bd5579c9808b|spreads|Napoli|-0.25", "event_id": "39dfae8b536841370e74bd5579c9808b", "lk": "soccer_italy_serie_a", "mk": "spreads", "name": "Napoli", "pt": -0.25, "league": "Serie A", "home": "Napoli", "away": "AC Milan", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "Hándicap", "sel": "Napoli -0.25", "pin": 2.03, "p": 0.48012, "fair": 2.083, "min365": 2.13, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "39dfae8b536841370e74bd5579c9808b|spreads|AC Milan|0.25", "event_id": "39dfae8b536841370e74bd5579c9808b", "lk": "soccer_italy_serie_a", "mk": "spreads", "name": "AC Milan", "pt": 0.25, "league": "Serie A", "home": "Napoli", "away": "AC Milan", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "Hándicap", "sel": "AC Milan +0.25", "pin": 1.88, "p": 0.51988, "fair": 1.924, "min365": 1.97, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "39dfae8b536841370e74bd5579c9808b|totals|Over|2.5", "event_id": "39dfae8b536841370e74bd5579c9808b", "lk": "soccer_italy_serie_a", "mk": "totals", "name": "Over", "pt": 2.5, "league": "Serie A", "home": "Napoli", "away": "AC Milan", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "Totales", "sel": "Over 2.5", "pin": 1.8, "p": 0.54138, "fair": 1.847, "min365": 1.89, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "39dfae8b536841370e74bd5579c9808b|totals|Under|2.5", "event_id": "39dfae8b536841370e74bd5579c9808b", "lk": "soccer_italy_serie_a", "mk": "totals", "name": "Under", "pt": 2.5, "league": "Serie A", "home": "Napoli", "away": "AC Milan", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "Totales", "sel": "Under 2.5", "pin": 2.11, "p": 0.45862, "fair": 2.18, "min365": 2.23, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "3403ebd7d24ba00a0205b0cca08611cf|spreads|Lorient|0.0", "event_id": "3403ebd7d24ba00a0205b0cca08611cf", "lk": "soccer_france_ligue_one", "mk": "spreads", "name": "Lorient", "pt": 0.0, "league": "Ligue 1", "home": "Lorient", "away": "Lille", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Lorient +0", "pin": 2.13, "p": 0.45646, "fair": 2.191, "min365": 2.24, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "3403ebd7d24ba00a0205b0cca08611cf|spreads|Lille|-0.0", "event_id": "3403ebd7d24ba00a0205b0cca08611cf", "lk": "soccer_france_ligue_one", "mk": "spreads", "name": "Lille", "pt": -0.0, "league": "Ligue 1", "home": "Lorient", "away": "Lille", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Hándicap", "sel": "Lille -0", "pin": 1.8, "p": 0.54354, "fair": 1.84, "min365": 1.88, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "3403ebd7d24ba00a0205b0cca08611cf|totals|Over|2.25", "event_id": "3403ebd7d24ba00a0205b0cca08611cf", "lk": "soccer_france_ligue_one", "mk": "totals", "name": "Over", "pt": 2.25, "league": "Ligue 1", "home": "Lorient", "away": "Lille", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Over 2.25", "pin": 2.13, "p": 0.45482, "fair": 2.199, "min365": 2.25, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "3403ebd7d24ba00a0205b0cca08611cf|totals|Under|2.25", "event_id": "3403ebd7d24ba00a0205b0cca08611cf", "lk": "soccer_france_ligue_one", "mk": "totals", "name": "Under", "pt": 2.25, "league": "Ligue 1", "home": "Lorient", "away": "Lille", "kick_ts": 1797170400, "kick": "dom 13/12 15:00", "market": "Totales", "sel": "Under 2.25", "pin": 1.79, "p": 0.54518, "fair": 1.834, "min365": 1.88, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "1500f530acbfb0418a5b192d23c0fb31|h2h|Rennes|None", "event_id": "1500f530acbfb0418a5b192d23c0fb31", "lk": "soccer_france_ligue_one", "mk": "h2h", "name": "Rennes", "pt": null, "league": "Ligue 1", "home": "Rennes", "away": "AS Monaco", "kick_ts": 1797178500, "kick": "dom 13/12 17:15", "market": "1X2", "sel": "Gana Rennes", "pin": 2.35, "p": 0.41503, "fair": 2.409, "min365": 2.46, "best_book": "Coral", "best_price": 2.4, "best_ev": -0.0039, "others": [["Coral", 2.4], ["Ladbrokes", 2.4], ["Unibet (UK)", 2.35]], "pick": false}, {"id": "1500f530acbfb0418a5b192d23c0fb31|spreads|Rennes|-0.25", "event_id": "1500f530acbfb0418a5b192d23c0fb31", "lk": "soccer_france_ligue_one", "mk": "spreads", "name": "Rennes", "pt": -0.25, "league": "Ligue 1", "home": "Rennes", "away": "AS Monaco", "kick_ts": 1797178500, "kick": "dom 13/12 17:15", "market": "Hándicap", "sel": "Rennes -0.25", "pin": 2.06, "p": 0.47211, "fair": 2.118, "min365": 2.17, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "1500f530acbfb0418a5b192d23c0fb31|spreads|AS Monaco|0.25", "event_id": "1500f530acbfb0418a5b192d23c0fb31", "lk": "soccer_france_ligue_one", "mk": "spreads", "name": "AS Monaco", "pt": 0.25, "league": "Ligue 1", "home": "Rennes", "away": "AS Monaco", "kick_ts": 1797178500, "kick": "dom 13/12 17:15", "market": "Hándicap", "sel": "AS Monaco +0.25", "pin": 1.85, "p": 0.52789, "fair": 1.894, "min365": 1.94, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "1500f530acbfb0418a5b192d23c0fb31|totals|Over|3.0", "event_id": "1500f530acbfb0418a5b192d23c0fb31", "lk": "soccer_france_ligue_one", "mk": "totals", "name": "Over", "pt": 3.0, "league": "Ligue 1", "home": "Rennes", "away": "AS Monaco", "kick_ts": 1797178500, "kick": "dom 13/12 17:15", "market": "Totales", "sel": "Over 3", "pin": 2.0, "p": 0.48525, "fair": 2.061, "min365": 2.11, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "1500f530acbfb0418a5b192d23c0fb31|totals|Under|3.0", "event_id": "1500f530acbfb0418a5b192d23c0fb31", "lk": "soccer_france_ligue_one", "mk": "totals", "name": "Under", "pt": 3.0, "league": "Ligue 1", "home": "Rennes", "away": "AS Monaco", "kick_ts": 1797178500, "kick": "dom 13/12 17:15", "market": "Totales", "sel": "Under 3", "pin": 1.89, "p": 0.51475, "fair": 1.943, "min365": 1.99, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "db66ca98c55cc867b1bec7b9522dd070|h2h|Lyon|None", "event_id": "db66ca98c55cc867b1bec7b9522dd070", "lk": "soccer_france_ligue_one", "mk": "h2h", "name": "Lyon", "pt": null, "league": "Ligue 1", "home": "Lyon", "away": "Marseille", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "1X2", "sel": "Gana Lyon", "pin": 2.21, "p": 0.4425, "fair": 2.26, "min365": 2.31, "best_book": "Betfair Sportsbook", "best_price": 2.2, "best_ev": -0.0265, "others": [["Betfair Sportsbook", 2.2], ["Unibet (UK)", 2.15], ["Paddy Power", 2.15]], "pick": false}, {"id": "db66ca98c55cc867b1bec7b9522dd070|spreads|Lyon|-0.25", "event_id": "db66ca98c55cc867b1bec7b9522dd070", "lk": "soccer_france_ligue_one", "mk": "spreads", "name": "Lyon", "pt": -0.25, "league": "Ligue 1", "home": "Lyon", "away": "Marseille", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "Hándicap", "sel": "Lyon -0.25", "pin": 1.91, "p": 0.51191, "fair": 1.953, "min365": 2.0, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "db66ca98c55cc867b1bec7b9522dd070|spreads|Marseille|0.25", "event_id": "db66ca98c55cc867b1bec7b9522dd070", "lk": "soccer_france_ligue_one", "mk": "spreads", "name": "Marseille", "pt": 0.25, "league": "Ligue 1", "home": "Lyon", "away": "Marseille", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "Hándicap", "sel": "Marseille +0.25", "pin": 2.0, "p": 0.48809, "fair": 2.049, "min365": 2.09, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "db66ca98c55cc867b1bec7b9522dd070|totals|Over|2.75", "event_id": "db66ca98c55cc867b1bec7b9522dd070", "lk": "soccer_france_ligue_one", "mk": "totals", "name": "Over", "pt": 2.75, "league": "Ligue 1", "home": "Lyon", "away": "Marseille", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "Totales", "sel": "Over 2.75", "pin": 1.96, "p": 0.49598, "fair": 2.016, "min365": 2.06, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}, {"id": "db66ca98c55cc867b1bec7b9522dd070|totals|Under|2.75", "event_id": "db66ca98c55cc867b1bec7b9522dd070", "lk": "soccer_france_ligue_one", "mk": "totals", "name": "Under", "pt": 2.75, "league": "Ligue 1", "home": "Lyon", "away": "Marseille", "kick_ts": 1797191100, "kick": "dom 13/12 20:45", "market": "Totales", "sel": "Under 2.75", "pin": 1.93, "p": 0.50402, "fair": 1.984, "min365": 2.03, "best_book": null, "best_price": null, "best_ev": null, "others": [], "pick": false}]}</script>
+<script>
+(function(){
+"use strict";
+var DATA = JSON.parse(document.getElementById('data').textContent);
+var CUR = DATA.currency;
+function $(s){return document.querySelector(s);}
+var LS = {
+  get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function num(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN;}
+function money(n){return n.toFixed(2)+' '+CUR;}
+
+var S = LS.get('vsbp_settings', null) || {bank:DATA.defaults.bankroll,kelly:DATA.defaults.kelly_pct,cap:DATA.defaults.max_stake_pct,day:DATA.defaults.max_day_pct};
+var ODDS = LS.get('vsbp_odds_'+DATA.generated_ts, {});
+var LOG = LS.get('vsbp_log', []);
+var tab = 'picks';
+
+$('#meta').textContent = 'Generado: '+DATA.generated_label+' · '+DATA.n_picks+' picks de '+DATA.lines.length+' líneas · EV mínimo '+(DATA.min_ev*100).toFixed(0)+'%'+(DATA.credits_remaining!=null?' · créditos API restantes: '+DATA.credits_remaining:'');
+if(DATA.demo){$('#demo').style.display='block';}
+$('#t-picks').textContent='Picks ('+DATA.n_picks+')';
+$('#t-all').textContent='Todas las líneas ('+DATA.lines.length+')';
+
+function fillSettings(){
+  $('#bank').value=S.bank;$('#kelly').value=S.kelly;$('#cap').value=S.cap;$('#day').value=S.day;
+}
+fillSettings();
+['bank','kelly','cap','day'].forEach(function(id){
+  $('#'+id).addEventListener('change',function(){
+    var v=num(this.value);
+    if(!(v>=0)){fillSettings();return;}
+    S[id]=v;LS.set('vsbp_settings',S);render();
+  });
+});
+
+var leagues=['Todas las ligas'];
+DATA.lines.forEach(function(l){if(leagues.indexOf(l.league)<0)leagues.push(l.league);});
+$('#lg').innerHTML=leagues.map(function(x,i){return '<option value="'+(i?esc(x):'')+'">'+esc(x)+'</option>';}).join('');
+
+function rawStake(p,o){
+  var k=(p*o-1)/(o-1);
+  if(!(k>0))return 0;
+  var bk=curBank();
+  var st=bk*(S.kelly/100)*k;
+  return Math.min(st,bk*S.cap/100);
+}
+function realized(){var t=0;LOG.forEach(function(b){var p=profit(b);if(p!=null)t+=p;});return t;}
+function inPlay(){var t=0;LOG.forEach(function(b){if(b.result==='pend')t+=b.stake;});return t;}
+function curBank(){return Math.max(0,S.bank+realized());}
+function sgn(x){return x>1e-9?1:(x<-1e-9?-1:0);}
+function settleRes(mk,name,pt,home,away,hs,aw){
+  var diff;
+  if(mk==='h2h'){
+    var w=hs>aw?home:(hs<aw?away:'Draw');
+    return name===w?'win':'loss';
+  }
+  if(mk==='totals'){var tot=hs+aw;diff=(name==='Over')?tot-pt:pt-tot;}
+  else{var g=(name===home)?hs:aw,o=(name===home)?aw:hs;diff=g+pt-o;}
+  var quarter=Math.abs(Math.round(pt*4))%2===1;
+  var r=quarter?(sgn(diff+0.25)+sgn(diff-0.25))/2:sgn(diff);
+  return r===1?'win':(r===0.5?'half_win':(r===0?'push':(r===-0.5?'half_loss':'loss')));
+}
+function autoSettle(){
+  var ch=false;
+  LOG.forEach(function(b){
+    if(b.result!=='pend'||!b.event_id||!DATA.results)return;
+    var r=DATA.results[b.event_id];
+    if(!r)return;
+    b.result=settleRes(b.mk,b.name,b.pt,b.home,b.away,r[0],r[1]);b.auto=true;ch=true;
+  });
+  if(ch)LS.set('vsbp_log',LOG);
+}
+function renderBank(){
+  var rz=realized(),cb=curBank();
+  $('#bankbox').innerHTML='<div class="sum">'+
+    '<div class="k hl"><b>'+money(cb)+'</b><span>Bank actual</span></div>'+
+    '<div class="k"><b>'+money(S.bank)+'</b><span>Bank inicial</span></div>'+
+    '<div class="k"><b class="'+(rz>=0?'pos':'neg')+'">'+(rz>=0?'+':'')+money(rz)+'</b><span>Beneficio liquidado</span></div>'+
+    '<div class="k"><b>'+money(inPlay())+'</b><span>En juego (pendiente)</span></div>'+
+  '</div>';
+}
+function basisOdds(l){var o=ODDS[l.id];return o?o:l.min365;}
+function scaleFactor(){
+  var tot=0;
+  DATA.lines.forEach(function(l){if(l.pick||ODDS[l.id])tot+=rawStake(l.p,basisOdds(l));});
+  var cap=curBank()*S.day/100;
+  return {tot:tot,scale:(tot>cap&&tot>0)?cap/tot:1,cap:cap};
+}
+
+function visibleLines(){
+  var q=$('#q').value.trim().toLowerCase(),lg=$('#lg').value,sw=$('#sweet').checked,srt=$('#sort').value;
+  var arr=DATA.lines.filter(function(l){
+    if(tab==='picks'&&!l.pick)return false;
+    if(lg&&l.league!==lg)return false;
+    if(q&&(l.home+' '+l.away).toLowerCase().indexOf(q)<0)return false;
+    if(sw&&!(l.min365>=1.90&&l.min365<=2.10))return false;
+    return true;
+  });
+  arr.sort(function(a,b){
+    if(srt==='ev'){return (b.best_ev==null?-9:b.best_ev)-(a.best_ev==null?-9:a.best_ev);}
+    return a.kick_ts-b.kick_ts||(b.best_ev||0)-(a.best_ev||0);
+  });
+  return arr;
+}
+
+function copyText(t){
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).catch(function(){fallback(t);});}
+  else{fallback(t);}
+  function fallback(x){var ta=document.createElement('textarea');ta.value=x;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}document.body.removeChild(ta);}
+}
+function pickText(l,scale){
+  var o=ODDS[l.id],basis=o||l.min365,st=rawStake(l.p,basis)*scale;
+  return l.home+' vs '+l.away+' | '+l.market+': '+l.sel+' | cuota '+(o?o.toFixed(2):'>= '+l.min365.toFixed(2))+' | stake '+st.toFixed(2)+' '+CUR;
+}
+
+function card(l,scale){
+  var o=ODDS[l.id],basis=o||l.min365;
+  var stake=rawStake(l.p,basis)*scale;
+  var status='',evTxt='—';
+  if(o){
+    var ev=l.p*o-1;evTxt=(ev*100>=0?'+':'')+(ev*100).toFixed(1)+'%';
+    if(ev>=DATA.min_ev)status='<span class="tag ok">VALOR en bet365</span>';
+    else if(ev>0)status='<span class="tag warn">marginal</span>';
+    else status='<span class="tag bad">sin valor</span>';
+  }
+  var stakeLbl=o?'Stake recomendada':(l.pick?'Stake a cuota mínima':'Stake (pon tu cuota)');
+  var stakeVal=(o||l.pick)?money(stake):'—';
+  var best=l.best_book?('<b>'+l.best_price.toFixed(2)+'</b><span>'+esc(l.best_book)+' · EV '+(l.best_ev>=0?'+':'')+(l.best_ev*100).toFixed(1)+'%</span>'):'<b>—</b><span>sin otras casas</span>';
+  var oth=l.others&&l.others.length?('<div class="note">Otras casas: '+l.others.map(function(x){return esc(x[0])+' '+x[1].toFixed(2);}).join(' · ')+'</div>'):'';
+  return '<div class="pick">'+
+    '<div class="top"><span>'+esc(l.league)+' · '+esc(l.kick)+'</span><span>'+esc(l.market)+'</span></div>'+
+    '<div class="match">'+esc(l.home)+' vs '+esc(l.away)+'</div>'+
+    '<div class="sel">'+esc(l.sel)+'<small>'+(l.pick?'pick':'')+'</small></div>'+
+    '<div class="grid">'+
+      '<div class="k"><b>'+l.pin.toFixed(2)+'</b><span>Pinnacle</span></div>'+
+      '<div class="k"><b>'+l.fair.toFixed(2)+'</b><span>Cuota justa</span></div>'+
+      '<div class="k">'+best+'</div>'+
+      '<div class="k hl"><b>'+l.min365.toFixed(2)+'</b><span>Mín. en bet365</span></div>'+
+    '</div>'+
+    '<div class="row">'+
+      '<div class="f"><label>Tu cuota en bet365</label><input class="odds" data-id="'+esc(l.id)+'" type="text" inputmode="decimal" placeholder="ej. '+l.min365.toFixed(2)+'" value="'+(o?o:'')+'"></div>'+
+      '<div class="f"><div class="k"><b>'+stakeVal+'</b><span>'+stakeLbl+(o?' · EV '+evTxt:'')+'</span></div></div>'+
+      '<div>'+status+'</div>'+
+    '</div>'+
+    '<div class="row"><button data-act="copy" data-id="'+esc(l.id)+'">Copiar</button>'+
+    '<button class="pri" data-act="bet" data-id="'+esc(l.id)+'"'+(o?'':' disabled')+'>Apostada</button></div>'+
+    oth+
+  '</div>';
+}
+
+function renderList(){
+  var sf=scaleFactor();
+  var arr=visibleLines();
+  var h=arr.map(function(l){return card(l,sf.scale);}).join('');
+  $('#cards').innerHTML=h||'<div class="empty">'+(tab==='picks'?'No hay picks con valor ahora mismo. Es normal: hay días sin valor. Mira "Todas las líneas" para comprobar bet365 a mano.':'Sin resultados con estos filtros.')+'</div>';
+  var msg='Riesgo total previsto de los picks: '+money(Math.min(sf.tot,sf.cap))+' ('+(curBank()>0?(Math.min(sf.tot,sf.cap)/curBank()*100).toFixed(1):'0')+'% del bank)';
+  if(sf.scale<1)msg+=' · stakes reducidas al '+(sf.scale*100).toFixed(0)+'% para respetar el tope diario';
+  $('#exposure').textContent=msg;
+  $('#copyall').style.display=tab==='picks'?'inline-block':'none';
+}
+
+function profit(b){
+  switch(b.result){
+    case 'win':return b.stake*(b.odds-1);
+    case 'loss':return -b.stake;
+    case 'push':return 0;
+    case 'half_win':return b.stake*(b.odds-1)/2;
+    case 'half_loss':return -b.stake/2;
+    default:return null;
+  }
+}
+function renderLog(){
+  var done=LOG.filter(function(b){return b.result!=='pend';});
+  var staked=0,prof=0,wins=0,expd=0;
+  done.forEach(function(b){staked+=b.stake;prof+=profit(b);if(b.result==='win'||b.result==='half_win')wins++;expd+=b.stake*(b.p*b.odds-1);});
+  var roi=staked>0?prof/staked*100:0;
+  var pend=LOG.length-done.length;
+  var h='<div class="card"><div class="sum">'+
+    '<div class="k"><b>'+LOG.length+'</b><span>apuestas ('+pend+' pendientes)</span></div>'+
+    '<div class="k"><b>'+money(staked)+'</b><span>apostado (liquidadas)</span></div>'+
+    '<div class="k"><b class="'+(prof>=0?'pos':'neg')+'">'+(prof>=0?'+':'')+money(prof)+'</b><span>beneficio real</span></div>'+
+    '<div class="k"><b class="'+(roi>=0?'pos':'neg')+'">'+roi.toFixed(1)+'%</b><span>ROI real</span></div>'+
+    '<div class="k"><b>'+(expd>=0?'+':'')+money(expd)+'</b><span>beneficio esperado (según Pinnacle)</span></div>'+
+    '<div class="k"><b>'+(done.length?(wins/done.length*100).toFixed(0)+'%':'—')+'</b><span>% acierto</span></div>'+
+  '</div><div class="note">Con pocas apuestas el ROI real es puro ruido. Compáralo con el esperado y espera a tener cientos.</div></div>';
+  if(!LOG.length){h+='<div class="empty">Aún no has registrado apuestas. Escribe tu cuota de bet365 en un pick y pulsa "Apostada".</div>';}
+  else{
+    h+='<div class="card"><table><thead><tr><th>Partido / selección</th><th>Cuota</th><th>Stake</th><th>Resultado</th><th>Bº</th><th></th></tr></thead><tbody>';
+    LOG.slice().reverse().forEach(function(b){
+      var i=LOG.indexOf(b),pr=profit(b);
+      var opts=[['pend','Pendiente'],['win','Ganada'],['loss','Perdida'],['push','Nula'],['half_win','½ ganada'],['half_loss','½ perdida']].map(function(x){return '<option value="'+x[0]+'"'+(b.result===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('');
+      h+='<tr><td>'+esc(b.match)+'<br><small>'+esc(b.sel)+' · '+esc(b.date)+'</small></td><td>'+b.odds.toFixed(2)+'</td><td>'+b.stake.toFixed(2)+'</td>'+
+         '<td><select data-res="'+i+'">'+opts+'</select>'+(b.auto?' <small>auto</small>':'')+'</td><td class="'+(pr==null?'':(pr>=0?'pos':'neg'))+'">'+(pr==null?'—':(pr>=0?'+':'')+pr.toFixed(2))+'</td>'+
+         '<td><button class="dng" data-del="'+i+'">✕</button></td></tr>';
+    });
+    h+='</tbody></table></div><button id="csv">Exportar CSV</button>';
+  }
+  $('#log-area').innerHTML=h;
+}
+
+function render(){
+  renderBank();
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.toggle('on',t.getAttribute('data-tab')===tab);});
+  var isLog=tab==='log';
+  $('#list-area').style.display=isLog?'none':'block';
+  $('#log-area').style.display=isLog?'block':'none';
+  if(isLog)renderLog();else renderList();
+}
+
+document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){tab=this.getAttribute('data-tab');render();});});
+['q','lg','sort','sweet'].forEach(function(id){$('#'+id).addEventListener('input',renderList);$('#'+id).addEventListener('change',renderList);});
+
+$('#cards').addEventListener('change',function(e){
+  var el=e.target;
+  if(el.classList.contains('odds')){
+    var id=el.getAttribute('data-id'),v=num(el.value);
+    if(v>1.01){ODDS[id]=v;}else{delete ODDS[id];}
+    LS.set('vsbp_odds_'+DATA.generated_ts,ODDS);
+    renderList();
+  }
+});
+$('#cards').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  var id=b.getAttribute('data-id'),act=b.getAttribute('data-act');
+  var l=DATA.lines.filter(function(x){return x.id===id;})[0];if(!l)return;
+  var sf=scaleFactor();
+  if(act==='copy'){copyText(pickText(l,sf.scale));b.textContent='Copiado ✓';setTimeout(function(){b.textContent='Copiar';},1200);}
+  if(act==='bet'){
+    var o=ODDS[id];if(!o)return;
+    if(LOG.some(function(x){return x.id===id;})){alert('Esta línea ya está en tu registro.');return;}
+    var st=Math.round(rawStake(l.p,o)*sf.scale*100)/100;
+    LOG.push({id:id,event_id:l.event_id,mk:l.mk,name:l.name,pt:l.pt,home:l.home,away:l.away,date:DATA.generated_label.split(' ')[0],match:l.home+' vs '+l.away,sel:l.market+': '+l.sel,odds:o,stake:st,p:l.p,result:'pend'});
+    LS.set('vsbp_log',LOG);
+    b.textContent='Registrada ✓';b.disabled=true;renderBank();
+  }
+});
+$('#copyall').addEventListener('click',function(){
+  var sf=scaleFactor();
+  var t=visibleLines().map(function(l){return pickText(l,sf.scale);}).join('\n');
+  if(!t){return;}
+  copyText(t);this.textContent='Copiado ✓';var me=this;setTimeout(function(){me.textContent='Copiar todos los picks';},1200);
+});
+$('#log-area').addEventListener('change',function(e){
+  var r=e.target.getAttribute('data-res');
+  if(r!==null){LOG[+r].result=e.target.value;LOG[+r].auto=false;LS.set('vsbp_log',LOG);renderLog();renderBank();}
+});
+$('#log-area').addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-del')){
+    if(confirm('¿Borrar esta apuesta del registro?')){LOG.splice(+b.getAttribute('data-del'),1);LS.set('vsbp_log',LOG);renderLog();renderBank();}
+  }
+  if(b.id==='csv'){
+    var rows=[['fecha','partido','seleccion','cuota','stake','prob_justa','resultado','beneficio']];
+    LOG.forEach(function(x){var p=profit(x);rows.push([x.date,x.match,x.sel,x.odds,x.stake,x.p,x.result,p==null?'':p.toFixed(2)]);});
+    var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='registro_apuestas.csv';document.body.appendChild(a);a.click();document.body.removeChild(a);
+  }
+});
+
+autoSettle();
+render();
+})();
+</script>
+</body>
+</html>
