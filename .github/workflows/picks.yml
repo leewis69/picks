@@ -1,0 +1,47 @@
+name: Generar picks
+
+on:
+  schedule:
+    - cron: "0 7 * * *"    # 08:00 / 09:00 España: picks del día + liquida resultados de ayer
+    - cron: "0 16 * * *"   # 17:00 / 18:00 España: actualización de tarde (partidos nocturnos)
+    # PLAN GRATUITO (500 créditos/mes): borra la línea "cron" de las 16 y deja solo la de las 7.
+  workflow_dispatch:       # permite lanzarlo a mano desde la pestaña Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: picks
+  cancel-in-progress: false
+
+jobs:
+  picks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Generar picks (la ejecución de las 7 UTC también liquida resultados)
+        run: |
+          if [ "${{ github.event.schedule }}" = "0 7 * * *" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python vsb_personal.py --settle
+          else
+            python vsb_personal.py
+          fi
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+
+      - name: Guardar resultados en el repositorio
+        run: |
+          git config user.name "picks-bot"
+          git config user.email "picks-bot@users.noreply.github.com"
+          git add docs
+          git diff --staged --quiet || git commit -m "Picks $(date -u +%F-%H%M)"
+          git pull --rebase
+          git push
